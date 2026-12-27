@@ -68,6 +68,7 @@ h3{font-size:19px}
 label,.label{font-size:14px;color:#60584d;font-weight:600}
 select,#sample,#shuffle{min-height:41px;background:#fffefa;border-color:#dcd5c9}
 select{appearance:none;width:100%;padding:0 34px 0 12px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' viewBox='0 0 14 8' fill='none'%3E%3Cpath d='m2 1.5 5 5 5-5' stroke='%23584e42' stroke-width='1.7'/%3E%3C/svg%3E");background-position:right 12px center;background-repeat:no-repeat;text-overflow:ellipsis}
+select::picker-icon{display:none}
 #sample:hover,#shuffle:hover,select:hover{background-color:#f7f2e9;border-color:#c3b9aa}
 .sample .row{gap:7px}
 #sample{flex:1;justify-content:flex-start;padding:0 10px 0 8px;gap:8px}

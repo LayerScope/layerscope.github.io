@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <base href="/">
 <title>LayerScope · My run</title>
-<link rel="preload" as="font" type="font/woff" crossorigin href="/type/Fraunces_400Regular.woff"><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css?v=11"><link rel="stylesheet" href="/neurons.css"><link rel="stylesheet" href="/compare.css?v=11">
+<link rel="preload" as="font" type="font/woff" crossorigin href="/type/Fraunces_400Regular.woff"><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css?v=12"><link rel="stylesheet" href="/neurons.css"><link rel="stylesheet" href="/compare.css?v=12">
 </head><body>
 <header><nav>
 <a href="/" class="brand" data-route><svg viewBox="0 0 40 40" fill="none" width="40" height="40" aria-hidden="true"><path d="m2 12 13-8v23L2 35Z" fill="#faad4a"/><path d="m13 12 13-8v23l-13 8Z" fill="#ee6329"/><path d="m24 12 13-8v23l-13 8Z" fill="#b7351a"/><path d="M3 20c10-9 16 9 33-4" stroke="#fff7e8" stroke-width="2"/><g fill="#fff7e8"><circle cx="8" cy="18.2" r="2.5"/><circle cx="19" cy="20.85" r="2.5"/><circle cx="30" cy="19.6" r="2.5"/></g></svg>LayerScope</a>
@@ -364,12 +364,14 @@
 <p>LayerScope illustrates the measurement in <a href="https://arxiv.org/abs/2605.02109" target="_blank" rel="noopener">Detecting Adversarial Data via Provable Adversarial Noise Amplification</a> by Furkan Mumcu and Yasin Yilmaz. The examples do not test the theorem’s sufficient conditions or implement the JPEG detector.</p>
 <a class="action dark" href="/" data-route>Open Layers</a></div></article>
 <article class="page reading" id="guide" hidden>
-<aside><h4>Documentation</h4><div class="contents"></div><a class="paper" href="/compare/" data-route>Open Compare</a><a class="paper" href="/import/" data-route>Import run JSON</a></aside>
+<aside><h4>Documentation</h4><div class="contents"></div><a class="paper" href="https://github.com/LayerScope/layerscope" target="_blank" rel="noopener">GitHub repository</a><a class="paper" href="https://pypi.org/project/layerscope/" target="_blank" rel="noopener">PyPI package</a><a class="paper" href="/compare/" data-route>Open Compare</a><a class="paper" href="/import/" data-route>Import run JSON</a></aside>
 <div class="prose">
 <h1>LayerScope <em>Python library</em></h1>
 <p class="lead">Reproduce every perturbation distance, paired study statistic, vector figure, neuron breakdown, and conservation-checked path attribution locally in PyTorch, then inspect runs or full studies interactively in this web app.</p>
 <div class="row importLinks">
 <a class="primary" href="/docs/#install" data-route>pip install layerscope</a>
+<a href="https://github.com/LayerScope/layerscope" target="_blank" rel="noopener">GitHub</a>
+<a href="https://pypi.org/project/layerscope/" target="_blank" rel="noopener">PyPI</a>
 <a download="example.json" href="examples/vit-china-pgd.json">Sample run JSON</a>
 <a download="digits-study.json" href="examples/digits-study.json">Sample study JSON</a>
 </div>
@@ -476,7 +478,7 @@ neurons.plot_switch_rates(conditions=["pgd", "random"], nonnegative_only=True).s
 neurons.plot_spatial_map("conv2", conditions=["pgd", "random"], map_kind="l2").save("spatial.svg")</pre>
 
 <h2 id="attribution">Path attribution</h2>
-<p>Trace exact signed flow contributions through PyTorch CNNs, ResNets, MLPs, and Transformers (including residual skip connections, multi-branch concatenations, normalization, and self-attention) with automatic conservation checks across every complete <i>s</i>-<i>t</i> graph cut.</p>
+<p>Trace signed flow contributions through PyTorch CNNs, ResNets, MLPs, and Transformers (including residual skip connections, multi-branch concatenations, normalization, and self-attention) with numerically verified conservation checks across every prefix cut of the traced topological order.</p>
 <pre>attr = ls.attribute_paths(model, clean, perturbed, target_class=5)
 assert attr.all_cuts_conserved
 print(f"Δz = {attr.logit_delta:+.4f}, max cut error = {attr.max_cut_abs_error:.2e}")
@@ -484,7 +486,7 @@ if attr.strongest_path:
     print("Strongest path:", attr.strongest_path.contribution)
 attr.plot_cuts().save("cut_conservation.svg")
 attr.export_json("attribution.json")</pre>
-<p>Each operation splits its output change Δ<i>v</i> = <i>v</i>′ − <i>v</i> into signed contributions from its inputs Δ<i>u</i> = <i>u</i>′ − <i>u</i> so that contributions sum to Δ<i>z</i><sub>k</sub> at every complete graph cut to float64 precision. You can also inspect any model’s traced graph beforehand with <code>ls.check_attribution_support(model)</code>.</p>
+<p>Each operation splits its output change Δ<i>v</i> = <i>v</i>′ − <i>v</i> into signed contributions from its inputs Δ<i>u</i> = <i>u</i>′ − <i>u</i>, and LayerScope checks <code>abs_error &lt;= atol + rtol * |Δz|</code> (default <code>1e-9</code>) across every traced prefix cut. Non-aliased in-place modules (such as stock <code>ResNet-18</code> <code>ReLU(inplace=True)</code>) are handled safely on a private clone without mutating your model; aliased in-place mutations and unregistered or dynamically branching ops raise <code>UnsupportedOperationError</code>. Inspect any model beforehand with <code>ls.check_attribution_support(model)</code>.</p>
 <div class="docs-table-wrap">
 <table class="docs-table">
 <thead><tr><th>Category</th><th>Supported operations</th><th>Rule</th></tr></thead>
@@ -493,22 +495,22 @@ attr.export_json("attribution.json")</pre>
 <tr><td>Attention &amp; Transformers</td><td><code>MultiheadAttention</code>, <code>TransformerEncoderLayer</code>, <code>TransformerEncoder</code>, <code>softmax</code>, <code>scaled_dot_product_attention</code></td><td><span class="docs-tag ok">Path integral + secant</span></td></tr>
 <tr><td>Activations</td><td><code>ReLU</code>, <code>LeakyReLU</code>, <code>GELU</code>, <code>SiLU</code>, <code>Sigmoid</code>, <code>Tanh</code>, <code>ELU</code>, <code>Identity</code>, <code>Dropout</code> (eval)</td><td><span class="docs-tag ok">Exact secant</span></td></tr>
 <tr><td>Pooling</td><td><code>MaxPool2d</code>, <code>AvgPool2d</code>, <code>AdaptiveAvgPool2d</code>, <code>mean</code>, <code>sum</code></td><td><span class="docs-tag ok">Exact linear / Segment shares</span></td></tr>
-<tr><td>DAG, bilinear &amp; shape</td><td><code>add</code>, <code>sub</code>, <code>neg</code>, <code>mul</code>, <code>div</code>, <code>matmul</code>, <code>bmm</code>, <code>torch.cat</code>, <code>Flatten</code>, <code>reshape</code>, <code>view</code>, <code>permute</code>, <code>transpose</code></td><td><span class="docs-tag ok">Exact linear / Midpoint / Path integral</span></td></tr>
+<tr><td>DAG, bilinear &amp; shape</td><td><code>add</code>, <code>sub</code>, <code>neg</code>, <code>mul</code>, <code>div</code>, <code>matmul</code>, <code>bmm</code>, <code>torch.cat</code>, <code>Flatten</code>, <code>reshape</code>, <code>view</code>, <code>permute</code>, <code>transpose</code>, <code>expand</code></td><td><span class="docs-tag ok">Exact linear / Midpoint / Path integral</span></td></tr>
 </tbody>
 </table>
 </div>
 <h3>What the attribution rules mean</h3>
 <ul class="docs-list">
-<li><b>Exact linear</b> (<code>Linear</code>, <code>Conv2d</code>, <code>BatchNorm</code>, <code>AvgPool2d</code>, <code>add</code>, <code>sub</code>, <code>cat</code>, <code>reshape</code>): biases and zero-padding cancel in <i>v</i>′ − <i>v</i>, so each input’s multiplier is its exact weight or constant factor.</li>
-<li><b>Exact secant</b> (<code>ReLU</code>, <code>GELU</code>, <code>SiLU</code>, <code>Sigmoid</code>, <code>Tanh</code>, <code>ELU</code>): for a single-input activation <i>f</i>, the secant slope (<i>f</i>(<i>u</i>′) − <i>f</i>(<i>u</i>)) / (<i>u</i>′ − <i>u</i>) (or derivative <i>f</i>′(<i>u</i>) when <i>u</i>′ = <i>u</i>) recovers the exact activation change, even when a ReLU gate switches between off and on.</li>
-<li><b>Segment shares</b> (<code>MaxPool2d</code>): linearly interpolates each pooling window along (1 − <i>t</i>)<i>u</i> + <i>t</i><i>u</i>′ for <i>t</i> ∈ [0, 1] and assigns each candidate the exact fraction of the segment where it is maximal, splitting ties equally (see <a data-route href="/method/#traceGuide">Method</a>).</li>
-<li><b>Midpoint</b> (<code>mul</code>, <code>matmul</code>, <code>bmm</code>): splits a product of two changing tensors symmetrically via <i>a</i>′<i>b</i>′ − <i>ab</i> = ½(<i>b</i> + <i>b</i>′)Δ<i>a</i> + ½(<i>a</i> + <i>a</i>′)Δ<i>b</i>, which is algebraically exact.</li>
-<li><b>Path integral</b> (<code>LayerNorm</code>, <code>softmax</code>, <code>MultiheadAttention</code>, <code>div</code>): integrates the operation’s Jacobian along the straight line (1 − <i>t</i>)<i>u</i> + <i>t</i><i>u</i>′ from <i>t</i> = 0 to 1 using 16-point Gauss-Legendre quadrature, conserving Δ<i>v</i> to float64 precision.</li>
-<li><b>Path integral + secant</b> (<code>TransformerEncoderLayer</code>, <code>TransformerEncoder</code>): applies Gauss-Legendre path integration to the smooth attention and <code>LayerNorm</code> sub-blocks and exact secant slopes to the FFN activation (<code>ReLU</code> or <code>GELU</code>).</li>
+<li><b>Exact linear</b> (<code>Linear</code>, <code>Conv2d</code>, <code>BatchNorm</code>, <code>AvgPool2d</code>, <code>add</code>, <code>sub</code>, <code>cat</code>, <code>reshape</code>, <code>expand</code>): algebraically exact linear adjoints; biases and zero-padding cancel in <i>v</i>′ − <i>v</i>, and broadcast expansions sum back over broadcast axes.</li>
+<li><b>Exact secant</b> (<code>ReLU</code>, <code>GELU</code>, <code>SiLU</code>, <code>Sigmoid</code>, <code>Tanh</code>, <code>ELU</code>): algebraically exact secant slope (<i>f</i>(<i>u</i>′) − <i>f</i>(<i>u</i>)) / (<i>u</i>′ − <i>u</i>) (or derivative <i>f</i>′(<i>u</i>) when <i>u</i>′ = <i>u</i>), handling ReLU gate switches with zero approximation error.</li>
+<li><b>Segment shares</b> (<code>MaxPool2d</code>): algebraically exact linear-segment winner shares along (1 − <i>t</i>)<i>u</i> + <i>t</i><i>u</i>′ for <i>t</i> ∈ [0, 1], splitting ties equally (see <a data-route href="/method/#traceGuide">Method</a>).</li>
+<li><b>Midpoint</b> (<code>mul</code>, <code>matmul</code>, <code>bmm</code>): algebraically exact bilinear identity <i>a</i>′<i>b</i>′ − <i>ab</i> = ½(<i>b</i> + <i>b</i>′)Δ<i>a</i> + ½(<i>a</i> + <i>a</i>′)Δ<i>b</i>.</li>
+<li><b>Path integral (adaptive numerical)</b> (<code>LayerNorm</code>, <code>softmax</code>, <code>MultiheadAttention</code>, <code>div</code>): numerical integration of the Jacobian along the straight line (1 − <i>t</i>)<i>u</i> + <i>t</i><i>u</i>′ using adaptive Gauss-Legendre quadrature (starts at 16 points, automatically escalating to 32 then 64 if any prefix cut exceeds <code>atol + rtol * |Δz|</code>; pass an explicit <code>quadrature_points</code> integer for fixed resolution). Residuals are never redistributed, and <code>quadrature_points_used</code> / <code>quadrature_history</code> report every resolution attempted.</li>
+<li><b>Path integral + secant</b> (<code>TransformerEncoderLayer</code>, <code>TransformerEncoder</code>): combines Gauss-Legendre path integration on the smooth attention and <code>LayerNorm</code> sub-blocks with exact secant slopes on the FFN activation (<code>ReLU</code> or <code>GELU</code>).</li>
 </ul>
 
 <h2 id="formats">Data formats</h2>
-<p>LayerScope separates single-pair visual runs from multi-sample research studies:</p>
+<p>LayerScope separates single-pair visual runs from multi-sample research studies. Imported JSON and CSV files store measurements and optional previews rather than full model weights, so full neuron-graph traces always use either the live Digits CNN in the browser or <code>ls.attribute_paths(...)</code> in Python:</p>
 <ul class="docs-list">
 <li><b>Single-pair v1 JSON</b> (open in <a data-route href="/import/">Import data</a>): <code>version: 1</code>, 2–128 recorded outputs with full-tensor <code>l2</code> and <code>linf</code>, shapes, optional predictions, thumbnails, and up-to-16×16 previews (max 10 MiB).</li>
 <li><b>Study JSON &amp; tidy CSV</b> (open in <a data-route href="/compare/">Compare</a>): either versioned <code>kind: "layerscope-study"</code> JSON from <code>study.export_study_json(…)</code> or tidy <code>measurements.csv</code> from <code>study.to_csv(…)</code> (max 20 MiB).</li>
@@ -519,6 +521,6 @@ attr.export_json("attribution.json")</pre>
 </div>
 </div></article>
 </main>
-<footer><span>LayerScope &nbsp; / &nbsp; <a href="https://arxiv.org/abs/2605.02109" target="_blank" rel="noopener">Mumcu &amp; Yilmaz (2026)</a></span><a href="/method/" data-route>How it works</a></footer>
+<footer><span>LayerScope &nbsp; / &nbsp; <a href="https://github.com/LayerScope/layerscope" target="_blank" rel="noopener">GitHub</a> &nbsp; / &nbsp; <a href="https://pypi.org/project/layerscope/" target="_blank" rel="noopener">PyPI</a> &nbsp; / &nbsp; <a href="https://arxiv.org/abs/2605.02109" target="_blank" rel="noopener">Mumcu &amp; Yilmaz (2026)</a></span><a href="/method/" data-route>How it works</a></footer>
 <script src="/model.js"></script><script src="/network.js"></script><script src="/records.js"></script><script src="/ui.js"></script><script src="/trace.js"></script><script src="/charts.js"></script><script src="/neuron_analysis.js"></script><script src="/neurons.js"></script><script src="/compare.js"></script><script src="/pages.js"></script>
 </body></html>
