@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<title>LayerScope · Study comparison</title>
+<link rel="preload" as="font" type="font/woff" crossorigin href="/type/Fraunces_400Regular.woff"><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css?v=11"><link rel="stylesheet" href="/neurons.css"><link rel="stylesheet" href="/compare.css?v=11">
+</head><body>
+<header><nav>
+<a href="/" class="brand" data-route><svg viewBox="0 0 40 40" fill="none" width="40" height="40" aria-hidden="true"><path d="m2 12 13-8v23L2 35Z" fill="#faad4a"/><path d="m13 12 13-8v23l-13 8Z" fill="#ee6329"/><path d="m24 12 13-8v23l-13 8Z" fill="#b7351a"/><path d="M3 20c10-9 16 9 33-4" stroke="#fff7e8" stroke-width="2"/><g fill="#fff7e8"><circle cx="8" cy="18.2" r="2.5"/><circle cx="19" cy="20.85" r="2.5"/><circle cx="30" cy="19.6" r="2.5"/></g></svg>LayerScope</a>
+<div id="tabs">
+<a href="/" id="liveTab" data-route>Layers</a>
+<a href="/neurons/" id="neuronTab" data-route>Neurons</a>
+<a href="/trace/" id="traceTab" data-route>Output trace</a>
+<a href="/compare/" id="compareTab" data-route>Compare</a>
+<a href="/examples/" id="examplesTab" data-route>Examples</a>
+<a href="/run/" id="mineTab" data-route hidden>My run</a>
+<a href="/method/" id="about" data-route>Method</a>
+<a href="/docs/" id="guideBtn" data-route>Docs</a>
+</div>
+<a href="/import/" id="importBtn" class="action dark" data-route><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>Import data</a>
+</nav></header>
+<main tabindex="-1">
+<div id="notice" role="status"></div>
+<div id="compareReturn" hidden><a id="compareReturnBack" href="/compare/">← Back to Compare</a><span id="compareReturnText"></span><div class="push"></div><button id="compareReturnDismiss" aria-label="Dismiss comparison banner">Dismiss</button></div>
+<div class="page" id="work" hidden>
+<div class="heading">
+<div><h1 id="workTitle">Where does adversarial noise <em>grow?</em></h1>
+<p id="intro">LayerScope shows which layers of a neural network amplify changes to an image and which dampen them.</p></div>
+<a id="export" class="action secondary" href="/export/" data-route><span data-icon="download"></span>Export</a>
+<a id="exitFocus" class="action secondary" href="/" data-back hidden>Exit focus view</a>
+</div>
+<section class="network">
+<div id="experiment" hidden>
+<div id="resultStory" aria-live="polite"></div>
+<button id="swapNoise" class="secondary"></button>
+</div>
+<div class="scene">
+<div class="legend"><span class="key clean">Clean</span><span class="key adv" id="alt">Adversarial</span>
+<div class="push"></div>
+<span id="gapKey">A wider gap means a larger change in the layer’s activations.</span>
+<div class="push"></div>
+<div class="norm"><span>Distance</span><div class="seg" id="norm"><button aria-pressed="true" id="two">ℓ₂</button><button aria-pressed="false" id="inf">ℓ∞</button></div></div>
+<a class="flat" href="/focus/" data-route id="expand" aria-label="Focus on the diagram"><span data-icon="expand"></span></a></div>
+<div class="pan" tabindex="0" aria-label="Scrollable network diagram"><div id="diagram"></div></div>
+<div id="smallNav" hidden><div class="row"><span id="predSummary"></span><div class="push"></div><span id="layerCounter"></span></div>
+<div class="stops"><button id="startPan">Input</button><input type="range" id="depth" aria-label="Position in network" min="0" max="7" step="1"><button id="endPan">Output</button></div></div>
+</div>
+<div class="rail">
+<div class="savedControls" hidden>
+<div class="control"><label for="arch">Model</label><div class="select"><select id="arch"><option value="vit">ViT-B/16</option><option value="resnet">ResNet-50</option></select></div></div>
+<div class="control"><label for="scene">Image</label><div class="select"><select id="scene"><option value="china">Palace</option><option value="flower">Flower</option></select></div></div>
+<div class="control"><label for="attack">Perturbation</label><div class="select"><select id="attack"><option value="pgd">PGD · 10 steps · ε = 4/255</option><option value="random">Random sign · ε = 4/255</option></select></div></div>
+<button id="getExample"><span data-icon="download"></span>JSON</button>
+</div>
+<div id="mine" hidden><div><b id="filename"></b><div id="localInfo"></div></div><div class="push"></div><button id="forget">Clear file</button></div>
+<div class="controls">
+<div class="control sample"><span class="label">Test sample</span><div class="row"><a id="sample" href="/samples/" data-route aria-label="Choose a test sample"></a><button aria-label="Random test sample" id="shuffle"><span data-icon="shuffle"></span></button></div></div>
+<div class="control"><label for="kind">Perturbation</label><div class="select"><select id="kind"><option value="pgd">PGD · 12 steps</option><option value="fgsm">FGSM</option><option value="random">Random sign</option></select></div></div>
+<div class="control strength"><div class="row"><label for="eps">Max. change per pixel (ε)</label><output id="budget" for="eps"></output></div>
+<div class="row slider"><span>0</span><input id="eps" type="range" min="0" max="0.3" step=".005" value=".125"><span>0.30</span></div></div>
+</div>
+<div class="buttons"><button id="run" class="primary"><span data-icon="play"></span>Replay</button>
+<button id="reset" class="flat" aria-label="Reset to the original example"><span data-icon="reset"></span></button></div>
+</div>
+</section>
+<div class="under"><span class="model">Digits CNN · 98.3% test accuracy</span><div class="push"></div><span data-icon="mouse"></span><span id="sceneNote">Select a layer to inspect its activations</span><a id="nOpen" data-route href="/neurons/">Inspect neurons</a><a id="openTrace" data-route href="/trace/">Trace a score</a></div>
+<div class="details">
+<section class="chart"><div class="row"><h2>Layer-wise deviation</h2><div class="push"></div><div class="seg"><button id="linear" aria-pressed="true">Linear</button><button id="log" aria-pressed="false">Log</button></div></div>
+<div class="stats"><b id="ratio"></b><span>Net amplification <em>d₆ / d₁</em></span></div>
+<div id="comparisonKey"><span id="activeLine"></span><span id="referenceLine"></span></div>
+<div id="plot"></div><p id="layerStory" hidden></p></section>
+<section class="inspector"><div class="row"><h2>Layer inspector</h2><div class="push"></div><div id="steps"></div></div>
+<div id="layerInfo"></div>
+<div id="maps"></div>
+<div id="hint"></div></section>
+</div>
+<section id="protocol" hidden><h2>Run details</h2><p id="meta"></p><p id="endpoints"></p><p id="credit"></p></section>
+</div>
+<div class="page" id="neurons" hidden>
+<div class="heading">
+<div><h1 id="nTitle">Neuron <em>explorer</em></h1>
+<p id="nIntro">Each dot shows how one activation changed between the clean and adversarial passes.</p></div>
+<div class="n-pair" id="nPair"></div>
+</div>
+<div class="n-views">
+<div class="seg" id="nPass" role="group" aria-label="Activation view">
+<button data-pass="a">Clean</button><button data-pass="b" id="nAdv">Adversarial</button>
+<button data-pass="delta" aria-pressed="true">Difference</button><button data-pass="both">Side by side</button>
+</div>
+<div id="nAnalysis" hidden>
+<label class="n-inline" for="nTarget">Output class<select id="nTarget">
+<optgroup label="Follow prediction">
+<option value="perturbed">Adversarial prediction</option>
+<option value="clean">Clean prediction</option>
+</optgroup>
+<optgroup label="Fixed class" id="nFixedClasses"></optgroup>
+</select></label>
+<div id="nTraceSummary" aria-live="polite" aria-atomic="true">
+<strong id="nLogitLabel"></strong>
+<div class="n-scores">
+<span>Clean <b id="nCleanScore"></b></span>
+<span aria-hidden="true">→</span>
+<span><span id="nOtherLabel"></span> <b id="nOtherScore"></b></span>
+<span id="nScoreChange"></span>
+</div>
+</div>
+</div>
+<a id="nSwitch" class="action secondary" data-route href="/trace/">Trace an output</a>
+</div>
+<section class="network" id="nFrame">
+<div class="n-toolbar">
+<div class="seg" id="nMode" role="group" aria-label="Connection view">
+<button data-mode="local" aria-pressed="true">All layers</button>
+<button data-mode="adjacent" aria-pressed="false">Neighbors</button>
+</div>
+<div id="nScope" hidden>Contributions to the selected score</div>
+<div class="n-threshold">
+<label class="n-inline" for="nCut">Link filter<input type="range" id="nCut" aria-describedby="nCutHelp" min="0" max="100" value="22" step="1"><output id="nPercent" for="nCut">22%</output></label>
+<div id="nCutHelp"></div></div>
+<button class="primary" id="nPlay"><span data-icon="play"></span>Replay</button>
+</div>
+<div id="nPanels">
+<div class="n-panel">
+<div class="n-panel-title" id="nLeftTitle" hidden></div>
+<div id="nStage" class="n-stage">
+<canvas id="nCanvas" class="n-canvas" tabindex="0" aria-label="Digits CNN"></canvas>
+</div></div>
+<div class="n-panel" id="nRight" hidden>
+<div class="n-panel-title" id="nRightTitle"></div>
+<div class="n-stage">
+<canvas id="nCanvasB" class="n-canvas" tabindex="0" aria-label="Adversarial network"></canvas>
+</div></div>
+</div>
+<div class="n-foot">
+<div class="n-key" id="nKey"></div>
+<div class="n-help" id="nHover">Drag to rotate · Shift + drag to pan</div>
+<div class="n-tools">
+<button id="nDrag" aria-pressed="false" aria-label="Pan mode"><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3m14-6 3 3-3 3"/></svg></button>
+<button id="nMinus" aria-label="Zoom out">−</button><button id="nHome" aria-label="Reset camera">Fit</button><button id="nPlus" aria-label="Zoom in">+</button>
+</div>
+</div>
+<div id="nPathLegend" hidden>
+<div class="n-path-key"><span class="n-gold-line" aria-hidden="true"></span><strong>Strongest contributing path</strong></div>
+<p id="nPathMeaning"></p>
+<label><input type="checkbox" id="nPathToggle" aria-describedby="nPathMeaning" checked> Show path</label>
+</div>
+<div id="nControls"></div>
+</section>
+<div class="under n-under"><span id="nCount"></span><div class="push"></div><a href="/neurons/#nDetails" id="nInspectLink">Inspect selected unit</a><a data-route href="/method/#traceGuide">Reading the network</a></div>
+<section id="nPathSection">
+<div class="row n-path-title"><h2>Path details</h2><span id="nTerm"></span><div class="push"></div><a data-route href="/method/#pathGuide">How the path is calculated</a></div>
+<div id="nPath"></div>
+<p id="nExplain"></p>
+</section>
+<div id="nDetails">
+<section id="nInfo">
+<h2>Unit inspector</h2>
+<div class="n-loc">
+<label>Layer<select id="nLayer"></select></label>
+<label id="nChanLabel">Channel<select id="nChan"></select></label>
+<label id="nUnitLabel"><span>Position</span><select id="nUnit"></select></label>
+</div>
+<div id="nValues" aria-live="polite"></div>
+<div id="nMapRow"><div id="nMap"></div><div id="nMath"></div></div>
+</section>
+<section id="nEdges">
+<div class="row"><h2>Connections</h2><div class="push"></div>
+<div class="seg"><button id="nIn" aria-pressed="true">Incoming</button><button id="nOut" aria-pressed="false">Outgoing</button></div></div>
+<div id="nSum"></div>
+<div id="nTable"></div>
+<p id="nTableHint">Sorted by absolute local effect. Select a row to follow a link. This list includes links hidden by the strength filter.</p>
+</section>
+</div>
+<section id="nAnalysisSection" class="na-section">
+<div class="cmp-card-head">
+<div><h2>Dominance, gate switching &amp; spatial breakdown</h2>
+<p>See whether a few units or many carry the observed difference, measured on full activations against the paired control at the same ε.</p></div>
+<label class="na-layer-pick">Layer <select id="naLayer" aria-label="Neuron analysis layer"></select></label>
+</div>
+<div class="cmp-kpis" id="naKpis"></div>
+<div class="na-grid">
+<div class="cmp-card"><div class="cmp-card-head"><h3>Concentration curve</h3><button id="naDlConc" class="secondary">SVG</button></div><div class="cmp-plot" id="naConcPlot"></div></div>
+<div class="cmp-card"><div class="cmp-card-head"><h3>Top channels / units</h3><button id="naDlRank" class="secondary">SVG</button></div><div class="cmp-plot" id="naRankPlot"></div></div>
+<div class="cmp-card"><div class="cmp-card-head"><h3>ReLU switch rates</h3><button id="naDlSwitch" class="secondary">SVG</button></div><div class="cmp-plot" id="naSwitchPlot"></div></div>
+<div class="cmp-card" id="naSpatialCard"><div class="cmp-card-head"><h3>Spatial ℓ₂ map</h3><button id="naDlSpatial" class="secondary">SVG</button></div><div class="cmp-plot" id="naSpatialPlot"></div></div>
+</div>
+</section>
+</div>
+
+<div class="page" id="comparePage" hidden>
+<div class="heading">
+<div><h1>Study <em>comparison</em></h1>
+<p>Compare paired perturbation distributions, within-image differences, and outcome strata, then drill into individual examples without losing aggregate context.</p></div>
+<div class="cmp-actions">
+<button id="cmpImportBtn" class="secondary"><span data-icon="download"></span>Import study (.json / .csv)</button>
+<input id="cmpFile" type="file" accept=".json,.csv,application/json,text/csv" hidden>
+</div>
+</div>
+<div id="cmpImportError" role="alert"></div>
+<section class="cmp-toolbar" aria-label="Study comparison filters">
+<div class="cmp-ctrl wide"><label for="cmpStudy">Model / study</label><select id="cmpStudy"></select></div>
+<div class="cmp-ctrl"><label>Metric</label><div class="seg" id="cmpMetric" role="group" aria-label="Distance metric"><button data-metric="linf" aria-pressed="true">ℓ∞</button><button data-metric="l2" aria-pressed="false">ℓ₂</button><button data-metric="rms" aria-pressed="false">RMS</button></div></div>
+<div class="cmp-ctrl"><label>Scale</label><div class="seg" id="cmpScale" role="group" aria-label="Axis scale"><button data-scale="linear" aria-pressed="true">Linear</button><button data-scale="log" aria-pressed="false">Log</button></div></div>
+<div class="cmp-ctrl"><label for="cmpCondA">Condition A</label><select id="cmpCondA"></select></div>
+<div class="cmp-ctrl"><label for="cmpCondB">Condition B</label><select id="cmpCondB"></select></div>
+<div class="cmp-ctrl wide"><label for="cmpStratum">Outcome filter</label><select id="cmpStratum"></select></div>
+<div class="cmp-ctrl" id="cmpClassWrap"><label for="cmpClass">True class</label><select id="cmpClass"></select></div>
+<div class="cmp-ctrl"><label for="cmpFocusSite">Focus site</label><select id="cmpFocusSite"></select></div>
+<div class="cmp-ctrl"><button id="cmpResetFilters" class="flat">Reset filters</button></div>
+</section>
+<div id="cmpEmpty" class="cmp-empty" hidden>No samples match the current outcome, class, or search filters.</div>
+<div id="cmpContent">
+<div class="cmp-kpis" id="cmpKpis"></div>
+<div class="cmp-grid">
+<section class="cmp-card">
+<div class="cmp-card-head"><div><h2>Layer-wise distributions</h2><p>Medians and interquartile ranges (Q25–Q75) across the active paired cohort.</p></div><button id="cmpDlLayers" class="secondary">Download SVG</button></div>
+<div class="cmp-plot" id="cmpLayersPlot"></div>
+</section>
+<section class="cmp-card" id="cmpDiffCard">
+<div class="cmp-card-head"><div><h2>Paired within-image differences</h2><p>Difference computed within each sample before taking cohort medians and quartiles.</p></div><button id="cmpDlDiff" class="secondary">Download SVG</button></div>
+<div class="cmp-plot" id="cmpDiffPlot"></div>
+</section>
+<section class="cmp-card">
+<div class="cmp-card-head"><div><h2>Paired summary table</h2><p>Click any layer row to make it the focus site for ranking individual examples below.</p></div></div>
+<div class="cmp-table" id="cmpSummaryTable"></div>
+</section>
+<section class="cmp-card">
+<div class="cmp-card-head"><div><h2>Prediction outcomes</h2><p>Errors among clean-correct samples and flips among all pairs are reported with separate denominators.</p></div><button id="cmpDlOutcomes" class="secondary">Download SVG</button></div>
+<div class="cmp-plot" id="cmpOutcomesPlot"></div>
+</section>
+<section class="cmp-card" id="cmpExamplesSection">
+<div class="cmp-card-head">
+<div><h2>Individual examples</h2><p id="cmpExamplesMeta"></p></div>
+<div class="cmp-ex-tools">
+<input id="cmpSearch" type="search" placeholder="Filter sample ID…" aria-label="Filter sample ID">
+<select id="cmpSort" aria-label="Sort examples">
+<option value="diff_desc">Largest Δ (A − B)</option>
+<option value="diff_asc">Smallest Δ (A − B)</option>
+<option value="a_desc">Largest Condition A</option>
+<option value="id_asc">Dataset order</option>
+</select>
+</div>
+</div>
+<div id="cmpDrawer" class="cmp-drawer" hidden>
+<div class="cmp-drawer-head">
+<div id="cmpSampleThumb" class="cmp-thumb" hidden></div>
+<div>
+<h3 id="cmpSampleTitle"></h3>
+<div id="cmpSampleMeta" class="cmp-muted"></div>
+<div id="cmpLiveLinks" class="cmp-live-links" hidden>
+<button id="cmpOpenLayers" class="primary">Open in Layers</button>
+<button id="cmpOpenNeurons" class="secondary">Inspect neurons</button>
+<button id="cmpOpenTrace" class="secondary">Trace output</button>
+</div>
+</div>
+<div class="push"></div>
+<div class="cmp-drawer-nav">
+<span id="cmpSamplePos" class="cmp-muted"></span>
+<button id="cmpPrevSample" class="secondary">← Prev</button>
+<button id="cmpNextSample" class="secondary">Next →</button>
+<button id="cmpDlSample" class="secondary">SVG</button>
+<button id="cmpCloseDrawer" class="flat" aria-label="Close example inspector">Close</button>
+</div>
+</div>
+<div class="cmp-drawer-grid">
+<div class="cmp-plot" id="cmpSamplePlot"></div>
+<div class="cmp-table" id="cmpSampleTable"></div>
+</div>
+</div>
+<div class="cmp-table" id="cmpExamplesTable"></div>
+</section>
+</div>
+</div>
+</div>
+<div class="page" id="picker" hidden>
+<a class="back" data-route href="/">Layers</a>
+<div class="heading"><div><h1>Choose a <em>test sample</em></h1><p>Pick a handwritten digit. Your perturbation settings stay the same.</p></div></div>
+<div class="row pickerTools"><div id="filters"></div><div class="push"></div><span id="count"></span></div><div id="samples"></div>
+</div>
+<div class="page narrow" id="importer" hidden>
+<h1>Import <em>your data</em></h1>
+<p class="lead">Open a LayerScope JSON file to compare two passes through your own network.</p>
+<div id="drop">
+<svg width="95" height="82" viewBox="0 0 95 82" aria-hidden="true"><g stroke-width="1.5"><rect x="16" y="17" width="46" height="56" rx="5" transform="rotate(-15 38 44)" fill="#fde0a2" stroke="#d18a33"/><rect x="34" y="9" width="46" height="59" rx="5" transform="rotate(11 55 36)" fill="#fff8e8" stroke="#aa5735"/><path d="m44 17 28 5m-30 2 25 5" stroke="#d79452"/></g><text x="36" y="50" font-size="23" font-family="monospace" fill="#b53611" transform="rotate(10 51 44)">{ }</text></svg>
+<h2>Drop your JSON file here</h2><span>One input pair per file, up to 10 MiB</span>
+<button class="primary" id="browse">Choose a file</button><input id="file" type="file" accept=".json,application/json" hidden>
+</div>
+<div role="alert" id="error"></div>
+<div class="privacy"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg> Your file stays in this tab. Reloading clears it.</div>
+<p class="helpers">Need a file? <a href="/docs/" data-route>Read the Python docs</a> or <a href="/examples/vit-china-pgd.json" download="example.json" id="sampleDownload">try a sample JSON</a>.</p>
+</div>
+<div class="page" id="exportPage" hidden>
+<a class="back" data-back href="/">Back to experiment</a>
+<div class="heading"><div><h1>Export <em>your run</em></h1><p id="exportSubtitle"></p></div></div>
+<div class="exportGrid"><div id="proof"></div><div id="formats">
+<button id="svg"><span><b>Vector figure</b><small>Network diagram and deviation plot</small></span><strong>SVG</strong><span data-icon="download"></span></button>
+<button id="csv"><span><b>Layer data</b><small>Distances and amplification ratios</small></span><strong>CSV</strong><span data-icon="download"></span></button>
+<button id="json"><span><b id="jsonTitle">Activations</b><small>Reopen this run in LayerScope</small></span><strong>JSON</strong><span data-icon="download"></span></button>
+<p id="saved" role="status"></p>
+</div></div></div>
+<article class="page reading" id="method" hidden>
+<aside><h4>Method</h4><div class="contents"></div><a class="paper" href="https://arxiv.org/abs/2605.02109" target="_blank" rel="noopener"><span data-icon="book"></span>Read the paper</a></aside>
+<div class="prose"><h1>Reading the <em>network</em></h1>
+<p class="lead">A small change to an image can have a very different effect at each layer. LayerScope follows that change through a trained network.</p>
+<h2 id="distance">Measuring the gap</h2>
+<p>The blue path follows the clean input. The red path follows a perturbed copy. The vertical gap at each layer shows how much the activations differ. Both inputs pass through the same model with the same weights.</p>
+<div class="formula"><span>dᵢ = ‖aᵢ(x′) − aᵢ(x)‖<sub>p</sub></span> <span>β = dₙ / d₁</span></div>
+<p>Choose <b>ℓ₂</b> for the Euclidean distance across all activation values, as in Algorithm 1 of the paper. Choose <b>ℓ∞</b> to see the largest change in any single value. Switching norms leaves the images unchanged.</p>
+<h2 id="ratioGuide">Net amplification</h2>
+<p>Divide the last distance by the first. A ratio above 1 means the difference grew overall. It can still shrink in individual layers. When the first distance is zero, the ratio is undefined.</p>
+<blockquote>In the initial digit example, the ℓ₂ distance falls from 5.54 to 3.34 at max pooling. It reaches 12.85 at the logits, or 4.57 times the first layer’s distance.</blockquote>
+<p>These distances depend on tensor dimensions and activation scale. Compare runs using the same endpoints, preprocessing and norm. A change in the top prediction alone cannot establish misclassification without a ground-truth label.</p>
+<h2 id="inspectGuide">Layers and heatmaps</h2>
+<p>Click a plane or a point on the chart to inspect a layer. The lines connect measurements. Each run uses a common linear scale for its gaps. The plot also offers a log scale for positive distances.</p>
+<p>In the live CNN, each dot on a convolutional plane shows the maximum absolute difference across channels at that spatial position. For dense outputs each dot is a unit. Darker dots show larger changes relative to the peak in the layer.</p>
+<p>Clean and perturbed heatmaps share a color scale. The difference map has its own scale. The selected channel initially contains the largest change. Move over a cell to inspect its values.</p>
+<h2 id="traceGuide">Tracing individual neurons</h2>
+<p>The <a data-route href="/neurons/">neuron explorer</a> uses the trained digits CNN. Each point represents one scalar, including a separate point for every feature-map position and channel. The model has 1,866 points including pixels and logits, with 87,328 possible links. Shared convolution weights appear at each valid spatial location. Padding and constant biases contribute zero change.</p>
+<h3>Comparing the two passes</h3>
+<p>Each dot stays at the same location across views. The filled number shows the predicted digit for each pass. A black ring marks the unit you are inspecting. In the paired view, both rings identify the same unit. <b>Clean</b> shows the original input and its activations. <b>Adversarial</b> shows the second pass, labeled <b>Random noise</b> when using the random baseline. <b>Side by side</b> synchronizes both cameras, the selected neuron and the replay. Both networks share a scale in each layer, so identical values have the same appearance. Teal denotes positive values, purple negative values and gray zero. The last column shows raw class scores, which can be negative.</p>
+<p>In those views, links into affine layers show the source activation times the learned weight. Add the bias to the sum to get the value before ReLU, or the final score at the output. A max-pool winner passes its activation forward, with ties split equally. The link threshold uses the larger peak across both passes for each layer pair. The inspector always includes both activation values and their signed difference.</p>
+<h3>Reading the difference view</h3>
+<p>Difference subtracts the clean value from the second value at every dot. Red means the activation increased. A blue dot means it decreased. Gray means zero change. Intensity scales to the largest change in each layer. Select any dot, or choose its coordinates in the unit inspector. Drag the canvas to rotate. Use the pan control, Shift + drag, or the zoom buttons for a closer view.</p>
+<p><b>All layers</b> shows signed local effects on the receiving activations. <b>Neighbors</b> restricts the links to the selected unit and scales incoming and outgoing links separately using their own peaks. The separate <a data-route href="/trace/">output trace</a> shows each link’s signed contribution to the change in one logit. Each connection group has its own scale. Width and opacity reflect magnitude. The slider hides effects below a percentage of the peak magnitude between each pair of layers. At 22%, if the largest absolute term is 2, links with magnitude 0.44 or greater are visible. This is a display filter. Changing it leaves predictions and activations unchanged. Zero reveals even inactive links. The gold path and the inspector are independent of this filter.</p>
+<h3>Splitting a change among inputs</h3>
+<p>For each affine operation, a connection contributes its weight times the input change to the difference before the activation. For ReLU, multiply that term by the slope between the clean and perturbed pre-activations. If they are identical we use the derivative there, with zero at the origin. This accounts for gates that switch between passes.</p>
+<div class="formula"><span>Δaⱼ = Σᵢ cᵢⱼ Δaᵢ</span><span>cᵢⱼ = wᵢⱼ × slopeⱼ</span></div>
+<p>For max pooling, interpolate the four inputs in a window linearly between their two activation values. A candidate’s coefficient is the fraction of this segment for which it is maximal, splitting ties equally. This accounts for changes in the winning position. The table reports this fraction under “Factor” and uses learned weights elsewhere.</p>
+<h3>Following one output</h3>
+<p>Output class selects the logit, or raw score before softmax, to compare across both passes. Adversarial prediction follows the class predicted for the attacked input. With random noise, this option follows the noisy input instead. Clean prediction follows the unmodified input. Choose a fixed digit to keep tracing that class as inputs and predictions change. These choices leave the inputs and the perturbation unchanged. Start with a multiplier of one at the target logit and zero at the other logits. For each earlier unit, sum the downstream multipliers times the connecting coefficients. A link’s contribution to the target equals its local effect times the multiplier at its destination. Summing across any complete layer boundary gives the logit change, up to floating-point rounding.</p>
+<h2 id="pathGuide">The strongest contributing path</h2>
+<p>In <a data-route href="/trace/">Output trace</a>, the yellow line connects one input pixel to the selected class through one unit in each layer. It marks the single path with the largest contribution in absolute value to that class’s logit change. Yellow identifies the path regardless of whether it raises or lowers the score.</p>
+<p>For class <i>k</i>, let <i>P</i><sub>k</sub> contain all complete paths ending at its logit. For a path <i>p</i>, multiply its starting pixel’s change <i>δ</i><sub>p</sub> (perturbed minus clean) by the effective coefficient <i>c</i><sub>e</sub> of each connection <i>e</i> along the path.</p>
+<div class="formula path-formula">
+<math display="block" aria-label="The contribution of path p equals its input pixel change times the product of all connection coefficients on p.">
+<msub><mi>C</mi><mi>p</mi></msub><mo>=</mo><msub><mi>δ</mi><mi>p</mi></msub>
+<munder><mo>∏</mo><mrow><mi>e</mi><mo>∈</mo><mi>p</mi></mrow></munder><msub><mi>c</mi><mi>e</mi></msub>
+</math>
+<math display="block" aria-label="The highlighted path maximizes the absolute contribution over paths ending at class k.">
+<msup><mi>p</mi><mo>∗</mo></msup><mo>∈</mo>
+<munder><mrow><mi mathvariant="normal">arg</mi><mspace width="0.15em"/><mi mathvariant="normal">max</mi></mrow><mrow><mi>p</mi><mo>∈</mo><msub><mi>P</mi><mi>k</mi></msub></mrow></munder>
+<mrow><mo fence="true" stretchy="false">|</mo><msub><mi>C</mi><mi>p</mi></msub><mo fence="true" stretchy="false">|</mo></mrow>
+</math>
+<math display="block" aria-label="The total logit change for class k is the sum of the signed contributions of all paths to k.">
+<mi>Δ</mi><msub><mi>z</mi><mi>k</mi></msub><mo>=</mo>
+<munder><mo>∑</mo><mrow><mi>p</mi><mo>∈</mo><msub><mi>P</mi><mi>k</mi></msub></mrow></munder>
+<msub><mi>C</mi><mi>p</mi></msub>
+</math>
+</div>
+<p>For a weighted connection, the coefficient is its weight times the receiving unit’s ReLU slope, with slope one for the linear output. For max pooling, it is the winning fraction described above. LayerScope keeps the strongest incoming path at each unit, then follows those choices backward from class <i>k</i>. If several paths tie, the first one found is highlighted. If every path contributes zero, no path is highlighted. The link filter only affects what you see. The calculation includes every connection.</p>
+<p><b>Why can the signs differ?</b> In the default PGD example, the yellow path contributes −0.003791 to the class 5 logit. All paths together contribute +8.1824. Many smaller positive contributions outweigh the negative ones. This decomposition accounts for the change between two passes without establishing a unique cause for the prediction.</p>
+<p>Imported summaries and precomputed examples omit the weights and intermediate values needed for this calculation. The explorer always uses the live digits CNN.</p>
+
+<h2 id="dataGuide">Live CNN</h2>
+<p>We trained the CNN on 1,437 images from the scikit-learn copy of the UCI Optical Recognition of Handwritten Digits dataset (Alpaydin &amp; Kaynak, <a href="https://doi.org/10.24432/C50P49" target="_blank" rel="noopener">UCI, CC BY 4.0</a>). It classified 354 of 360 held-out images correctly. Every test image is available here. Intensities are divided by 16.</p>
+<p>All three convolutions use 3 × 3 kernels, padding 1 and ReLU. Max pooling uses a 2 × 2 window and stride 2. A 64-unit ReLU layer precedes ten logits. Output percentages are softmax scores. The last distance uses logits before softmax.</p>
+<h3>Perturbations</h3>
+<p>PGD starts at the clean sample and takes 12 sign steps of size ε/4. FGSM takes one step of size ε. Both maximize cross-entropy with the true label. Random sign uses a repeatable ±ε per pixel. All methods use an ℓ∞ input budget and clip to [0, 1]. Changing the distance leaves the input pair unchanged.</p>
+
+<h2 id="recordGuide">Recorded runs</h2>
+<p>The examples use pretrained ResNet-50 and ViT-B/16 models. Each diagram shows selected outputs. ViT blocks are numbered from 1, and the inspector gives the original module names. The attack uses the clean prediction as its reference. Each run includes details about the image, model and preprocessing.</p>
+<p>The PyTorch exporter calculates both norms before making small previews. For convolutional outputs it selects the channel with the largest change. Matrices show rows by feature. Vectors group units in order. Each preview cell averages a region, and the difference preview averages absolute changes. Blank planes mean that the file contains distances only.</p>
+<h2 id="sourceGuide">Research paper</h2>
+<p>LayerScope illustrates the measurement in <a href="https://arxiv.org/abs/2605.02109" target="_blank" rel="noopener">Detecting Adversarial Data via Provable Adversarial Noise Amplification</a> by Furkan Mumcu and Yasin Yilmaz. The examples do not test the theorem’s sufficient conditions or implement the JPEG detector.</p>
+<a class="action dark" href="/" data-route>Open Layers</a></div></article>
+<article class="page reading" id="guide" hidden>
+<aside><h4>Documentation</h4><div class="contents"></div><a class="paper" href="/compare/" data-route>Open Compare</a><a class="paper" href="/import/" data-route>Import run JSON</a></aside>
+<div class="prose">
+<h1>LayerScope <em>Python library</em></h1>
+<p class="lead">Reproduce every perturbation distance, paired study statistic, vector figure, neuron breakdown, and conservation-checked path attribution locally in PyTorch, then inspect runs or full studies interactively in this web app.</p>
+<div class="row importLinks">
+<a class="primary" href="/docs/#install" data-route>pip install layerscope</a>
+<a download="example.json" href="examples/vit-china-pgd.json">Sample run JSON</a>
+<a download="digits-study.json" href="examples/digits-study.json">Sample study JSON</a>
+</div>
+
+<h2 id="install">Install</h2>
+<p>LayerScope requires Python 3.10+, PyTorch 2.0+, and NumPy 1.24+. Install the package and its <code>layerscope</code> CLI directly with <code>pip</code>:</p>
+<pre>pip install layerscope
+
+# Or from a local checkout:
+pip install -e .
+
+# Optional extras for torchvision / timm examples or PDF figure export:
+pip install "layerscope[examples]"
+pip install "layerscope[pdf]"</pre>
+<p>Verify your environment and check available attribution operations:</p>
+<pre>layerscope --version
+layerscope info</pre>
+
+<h2 id="compare">Single-pair comparison</h2>
+<p>Use <code>ls.compare</code> on any eval-mode PyTorch <code>nn.Module</code> with a matched clean/perturbed pair shaped <code>[1, …]</code>. Inspect module paths with <code>ls.inspect_layers</code> or select defaults for standard ResNet, ViT, and ConvNeXt models with <code>ls.preset_layers</code>.</p>
+<pre>import layerscope as ls
+
+model.eval()
+sites = ls.preset_layers(model)  # or ls.inspect_layers(model, clean)
+
+run = ls.compare(
+    model,
+    clean,
+    perturbed,
+    layers=sites,
+    preprocess=normalize,
+    name="ResNet-50",
+    method="PGD · 10 steps · ε = 4/255",
+    thumbnails=True,
+    maps=True,
+)
+print(run.ratio("l2"))          # Names both endpoints; None if denominator is 0
+run.export_json("run.json")     # Open directly on /import/</pre>
+<p>Distances (<code>l2</code>, <code>linf</code>, <code>rms</code>) are always computed on full tensors in <code>float64</code> before creating optional previews. Reused modules record each call in execution order (<code>block</code>, <code>block #2</code>, …). For non-tensor module outputs, pass <code>ls.SiteSpec(path, alias=…, output_selector=…)</code> or <code>logits_selector=…</code>. A drop-in <code>ls.export_pair(…)</code> wrapper preserves compatibility with standalone <code>layerscope.py</code>.</p>
+
+<h2 id="evaluate">Paired dataset evaluation</h2>
+<p>Evaluate aligned datasets batch-by-batch with <code>ls.evaluate</code>. Each <code>ls.PairedBatch</code> carries sample IDs, clean tensors, named perturbation conditions, optional ground-truth labels, replicate IDs, and declared budgets.</p>
+<pre>import layerscope as ls
+
+batches = [
+    ls.PairedBatch(
+        sample_ids=ids,
+        clean=x_clean,
+        conditions={"pgd": x_pgd, "random": x_rand},
+        labels=y_true,
+        budgets={"pgd": 0.125, "random": 0.125},
+    )
+]
+
+study = ls.evaluate(
+    model,
+    batches,
+    layers=sites,
+    preprocess=normalize,
+    model_name="Digits CNN",
+    input_space="pixel",
+)
+
+# Save tidy measurements + machine-readable manifest (and Compare-page bundle)
+study.save("artifacts/study")
+study.export_study_json("artifacts/study/study.json")
+
+# Reload later with no model required
+reloaded = ls.StudyResult.from_csv(
+    "artifacts/study/measurements.csv",
+    manifest_path="artifacts/study/manifest.json",
+)
+print(reloaded.paired_table("pgd", "random", metric="linf", include_diff=True))
+print(reloaded.paired_summary("pgd", "random", metric="linf", n_bootstrap=1000, seed=76))
+print(reloaded.outcomes())</pre>
+<p><code>ls.evaluate</code> rejects missing conditions, duplicate <code>(sample_id, condition, replicate)</code> keys, mismatched shapes, and mismatched call sequences, releasing forward hooks even on errors. Prediction flips (all pairs) and error rates (initially clean-correct pairs only) are reported with separate denominators; unlabeled studies report flips only. Secondary outcome stratification (e.g. <code>stratum="clean_correct_stayed_correct"</code>) keeps unsuccessful attacks in the primary analysis.</p>
+
+<h2 id="figures">Figures, notebooks &amp; CLI</h2>
+<p>All research figures render through the shared <code>charts.js</code> web engine (with a pure-Python SVG fallback when Node.js is absent) and can be reproduced directly from saved CSV, manifest, or JSON files without rerunning any model.</p>
+<pre># Static vector SVGs (.svg, .html, .json spec, or .pdf with cairosvg/rsvg-convert)
+study.plot_layers(metric="linf", conditions=["pgd", "random"]).save("layers_linf.svg")
+study.plot_paired_diff("pgd", "random", metric="linf", n_bootstrap=1000, seed=76).save("diff.svg")
+study.plot_outcomes().save("outcomes.svg")
+
+# Self-contained offline interactive HTML report (zero external requests)
+study.to_html("study_report.html", default_metric="linf")
+
+# Single-pair figure directly from any saved v1 run.json
+ls.plot_single_pair("run.json", metric="l2").save("run_l2.svg")</pre>
+<p>In Jupyter notebooks, <code>Figure</code> and <code>ComparisonRun</code> render crisp inline vector SVGs via <code>_repr_svg_()</code>, while <code>StudyResult</code> and <code>study.to_report()</code> render rich HTML via <code>_repr_html_()</code>. From the terminal, regenerate summaries and figures directly from saved files:</p>
+<pre>layerscope summary --csv measurements.csv --a pgd --b random --metric linf
+layerscope figures --csv measurements.csv --manifest manifest.json --out-dir figs/ --bootstrap 1000
+layerscope plot-run run.json --out run_l2.svg --metric l2</pre>
+
+<h2 id="neuron-analysis">Neuron analysis</h2>
+<p>Quantify whether a few units or many dominate the observed difference with <code>ls.evaluate_neurons</code> (batched) or <code>ls.analyze_neurons</code> (single pair/batch). Every metric is computed on full <code>float64</code> tensors, never from pooled previews.</p>
+<pre>neurons = ls.evaluate_neurons(model, batches, layers=sites, top_k=10)
+neurons.save("artifacts/neurons")  # neuron_measurements.csv + neuron_summary.json
+
+# Concentration curves (k80, effective units N_eff, Gini), rankings, ReLU switches &amp; spatial maps
+neurons.plot_concentration("dense", conditions=["pgd", "random"]).save("concentration.svg")
+neurons.plot_channel_ranking("conv3", condition="pgd").save("channels.svg")
+neurons.plot_switch_rates(conditions=["pgd", "random"], nonnegative_only=True).save("switches.svg")
+neurons.plot_spatial_map("conv2", conditions=["pgd", "random"], map_kind="l2").save("spatial.svg")</pre>
+
+<h2 id="attribution">Path attribution</h2>
+<p>Trace exact signed flow contributions through PyTorch CNNs, ResNets, MLPs, and Transformers (including residual skip connections, multi-branch concatenations, normalization, and self-attention) with automatic conservation checks across every complete <i>s</i>-<i>t</i> graph cut.</p>
+<pre>attr = ls.attribute_paths(model, clean, perturbed, target_class=5)
+assert attr.all_cuts_conserved
+print(f"Δz = {attr.logit_delta:+.4f}, max cut error = {attr.max_cut_abs_error:.2e}")
+if attr.strongest_path:
+    print("Strongest path:", attr.strongest_path.contribution)
+attr.plot_cuts().save("cut_conservation.svg")
+attr.export_json("attribution.json")</pre>
+<p>Each operation splits its output change Δ<i>v</i> = <i>v</i>′ − <i>v</i> into signed contributions from its inputs Δ<i>u</i> = <i>u</i>′ − <i>u</i> so that contributions sum to Δ<i>z</i><sub>k</sub> at every complete graph cut to float64 precision. You can also inspect any model’s traced graph beforehand with <code>ls.check_attribution_support(model)</code>.</p>
+<div class="docs-table-wrap">
+<table class="docs-table">
+<thead><tr><th>Category</th><th>Supported operations</th><th>Rule</th></tr></thead>
+<tbody>
+<tr><td>Affine &amp; normalization</td><td><code>Linear</code>, <code>Conv2d</code>, <code>BatchNorm1d</code>, <code>BatchNorm2d</code>, <code>LayerNorm</code></td><td><span class="docs-tag ok">Exact linear / Path integral</span></td></tr>
+<tr><td>Attention &amp; Transformers</td><td><code>MultiheadAttention</code>, <code>TransformerEncoderLayer</code>, <code>TransformerEncoder</code>, <code>softmax</code>, <code>scaled_dot_product_attention</code></td><td><span class="docs-tag ok">Path integral + secant</span></td></tr>
+<tr><td>Activations</td><td><code>ReLU</code>, <code>LeakyReLU</code>, <code>GELU</code>, <code>SiLU</code>, <code>Sigmoid</code>, <code>Tanh</code>, <code>ELU</code>, <code>Identity</code>, <code>Dropout</code> (eval)</td><td><span class="docs-tag ok">Exact secant</span></td></tr>
+<tr><td>Pooling</td><td><code>MaxPool2d</code>, <code>AvgPool2d</code>, <code>AdaptiveAvgPool2d</code>, <code>mean</code>, <code>sum</code></td><td><span class="docs-tag ok">Exact linear / Segment shares</span></td></tr>
+<tr><td>DAG, bilinear &amp; shape</td><td><code>add</code>, <code>sub</code>, <code>neg</code>, <code>mul</code>, <code>div</code>, <code>matmul</code>, <code>bmm</code>, <code>torch.cat</code>, <code>Flatten</code>, <code>reshape</code>, <code>view</code>, <code>permute</code>, <code>transpose</code></td><td><span class="docs-tag ok">Exact linear / Midpoint / Path integral</span></td></tr>
+</tbody>
+</table>
+</div>
+<h3>What the attribution rules mean</h3>
+<ul class="docs-list">
+<li><b>Exact linear</b> (<code>Linear</code>, <code>Conv2d</code>, <code>BatchNorm</code>, <code>AvgPool2d</code>, <code>add</code>, <code>sub</code>, <code>cat</code>, <code>reshape</code>): biases and zero-padding cancel in <i>v</i>′ − <i>v</i>, so each input’s multiplier is its exact weight or constant factor.</li>
+<li><b>Exact secant</b> (<code>ReLU</code>, <code>GELU</code>, <code>SiLU</code>, <code>Sigmoid</code>, <code>Tanh</code>, <code>ELU</code>): for a single-input activation <i>f</i>, the secant slope (<i>f</i>(<i>u</i>′) − <i>f</i>(<i>u</i>)) / (<i>u</i>′ − <i>u</i>) (or derivative <i>f</i>′(<i>u</i>) when <i>u</i>′ = <i>u</i>) recovers the exact activation change, even when a ReLU gate switches between off and on.</li>
+<li><b>Segment shares</b> (<code>MaxPool2d</code>): linearly interpolates each pooling window along (1 − <i>t</i>)<i>u</i> + <i>t</i><i>u</i>′ for <i>t</i> ∈ [0, 1] and assigns each candidate the exact fraction of the segment where it is maximal, splitting ties equally (see <a data-route href="/method/#traceGuide">Method</a>).</li>
+<li><b>Midpoint</b> (<code>mul</code>, <code>matmul</code>, <code>bmm</code>): splits a product of two changing tensors symmetrically via <i>a</i>′<i>b</i>′ − <i>ab</i> = ½(<i>b</i> + <i>b</i>′)Δ<i>a</i> + ½(<i>a</i> + <i>a</i>′)Δ<i>b</i>, which is algebraically exact.</li>
+<li><b>Path integral</b> (<code>LayerNorm</code>, <code>softmax</code>, <code>MultiheadAttention</code>, <code>div</code>): integrates the operation’s Jacobian along the straight line (1 − <i>t</i>)<i>u</i> + <i>t</i><i>u</i>′ from <i>t</i> = 0 to 1 using 16-point Gauss-Legendre quadrature, conserving Δ<i>v</i> to float64 precision.</li>
+<li><b>Path integral + secant</b> (<code>TransformerEncoderLayer</code>, <code>TransformerEncoder</code>): applies Gauss-Legendre path integration to the smooth attention and <code>LayerNorm</code> sub-blocks and exact secant slopes to the FFN activation (<code>ReLU</code> or <code>GELU</code>).</li>
+</ul>
+
+<h2 id="formats">Data formats</h2>
+<p>LayerScope separates single-pair visual runs from multi-sample research studies:</p>
+<ul class="docs-list">
+<li><b>Single-pair v1 JSON</b> (open in <a data-route href="/import/">Import data</a>): <code>version: 1</code>, 2–128 recorded outputs with full-tensor <code>l2</code> and <code>linf</code>, shapes, optional predictions, thumbnails, and up-to-16×16 previews (max 10 MiB).</li>
+<li><b>Study JSON &amp; tidy CSV</b> (open in <a data-route href="/compare/">Compare</a>): either versioned <code>kind: "layerscope-study"</code> JSON from <code>study.export_study_json(…)</code> or tidy <code>measurements.csv</code> from <code>study.to_csv(…)</code> (max 20 MiB).</li>
+</ul>
+<div class="row importLinks">
+<a href="/compare/" class="action dark" data-route>Open Compare</a>
+<a href="/import/" class="action secondary" data-route>Import run JSON</a>
+</div>
+</div></article>
+</main>
+<footer><span>LayerScope &nbsp; / &nbsp; <a href="https://arxiv.org/abs/2605.02109" target="_blank" rel="noopener">Mumcu &amp; Yilmaz (2026)</a></span><a href="/method/" data-route>How it works</a></footer>
+<script src="/model.js"></script><script src="/network.js"></script><script src="/records.js"></script><script src="/ui.js"></script><script src="/trace.js"></script><script src="/charts.js"></script><script src="/neuron_analysis.js"></script><script src="/neurons.js"></script><script src="/compare.js"></script><script src="/pages.js"></script>
+</body></html>
